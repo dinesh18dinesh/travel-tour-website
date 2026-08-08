@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}{{ package.name }}{% endblock %}
+{% block content %}
+<div class="container my-5">
+    <div class="mb-4">
+        <h1 class="fw-bold">{{ package.name }}</h1>
+        <p class="text-muted">
+            <i class="fa-solid fa-location-dot"></i> {{ package.destination.city }}, {{ package.destination.country }}
+            &bull; <i class="fa-regular fa-clock"></i> {{ package.duration_days }} days
+        </p>
+    </div>
+
+    <div class="mb-4">
+        {% if package.main_image %}
+        <img src="{{ package.main_image.url }}" alt="{{ package.name }}" class="w-100 rounded shadow-sm" style="max-height: 420px; object-fit: cover;">
+        {% endif %}
+    </div>
+
+    <div class="card shadow-sm p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                {% if package.discount_price %}
+                <span class="fs-2 fw-bold text-primary">₹{{ package.discount_price }}</span>
+                <span class="text-muted text-decoration-line-through ms-2">₹{{ package.price }}</span>
+                {% else %}
+                <span class="fs-2 fw-bold text-primary">₹{{ package.price }}</span>
+                {% endif %}
+                <span class="text-muted"> per person</span>
+                <div class="small text-muted">{{ package.available_seats }} seats left</div>
+            </div>
+            <div class="d-flex gap-2">
+                {% if user.is_authenticated %}
+                <a href="{% url 'toggle_wishlist' package.slug %}" class="btn btn-outline-danger">
+                    <i class="fa-{% if is_wishlisted %}solid{% else %}regular{% endif %} fa-heart"></i>
+                </a>
+                {% endif %}
+                <a href="{% url 'book_package' package.slug %}" class="btn btn-primary btn-lg px-4">Book Now</a>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs" id="packageTabs">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#overview">Overview</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#itinerary">Itinerary</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#inclusions">Inclusions</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#reviews">Reviews ({{ reviews.count }})</button></li>
+    </ul>
+
+    <div class="tab-content border border-top-0 p-4 mb-5">
+        <div class="tab-pane fade show active" id="overview">
+            <p>{{ package.description }}</p>
+        </div>
+
+        <div class="tab-pane fade" id="itinerary">
+            <div class="itinerary-text">{{ package.itinerary|linebreaks }}</div>
+        </div>
+
+        <div class="tab-pane fade" id="inclusions">
+            <h6 class="text-success fw-bold">Inclusions</h6>
+            <ul>
+                {% for item in package.inclusions_list %}
+                <li>{{ item }}</li>
+                {% empty %}
+                <li class="text-muted">Not specified</li>
+                {% endfor %}
+            </ul>
+            <h6 class="text-danger fw-bold mt-3">Exclusions</h6>
+            <ul>
+                {% for item in package.exclusions_list %}
+                <li>{{ item }}</li>
+                {% empty %}
+                <li class="text-muted">Not specified</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="tab-pane fade" id="reviews">
+            <div class="mb-3">
+                <span class="text-warning fs-4">★</span>
+                <span class="fs-5 fw-bold">{{ avg_rating|default:"0"|floatformat:1 }}</span>
+                <span class="text-muted">({{ reviews.count }} reviews)</span>
+            </div>
+
+            {% if user.is_authenticated and user_has_booked %}
+            <div class="bg-light rounded p-3 mb-4">
+                <h6 class="fw-bold">Write a Review</h6>
+                <form method="post">
+                    {% csrf_token %}
+                    <select name="rating" class="form-select mb-2 w-auto" required>
+                        <option value="">Select Rating</option>
+                        <option value="5">★★★★★ (5)</option>
+                        <option value="4">★★★★☆ (4)</option>
+                        <option value="3">★★★☆☆ (3)</option>
+                        <option value="2">★★☆☆☆ (2)</option>
+                        <option value="1">★☆☆☆☆ (1)</option>
+                    </select>
+                    <textarea name="comment" rows="3" class="form-control mb-2" placeholder="Share your experience..." required></textarea>
+                    <button type="submit" class="btn btn-primary">Submit Review</button>
+                </form>
+            </div>
+            {% elif user.is_authenticated %}
+            <p class="text-muted small">Only customers with a confirmed booking can review this package.</p>
+            {% endif %}
+
+            {% for review in reviews %}
+            <div class="border-bottom pb-3 mb-3">
+                <div class="d-flex justify-content-between">
+                    <span class="fw-bold">{{ review.user.username }}</span>
+                    <span class="text-warning">
+                        {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}
+                    </span>
+                </div>
+                <p class="mb-1">{{ review.comment }}</p>
+                <small class="text-muted">{{ review.created_at|date:"F j, Y" }}</small>
+            </div>
+            {% empty %}
+            <p class="text-muted">No reviews yet. Be the first to review!</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

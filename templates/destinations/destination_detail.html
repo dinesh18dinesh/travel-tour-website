@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}{{ destination.name }}{% endblock %}
+{% block content %}
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-7">
+            {% if destination.image %}
+            <img src="{{ destination.image.url }}" class="img-fluid rounded shadow-sm mb-3" alt="{{ destination.name }}">
+            {% endif %}
+            <h1>{{ destination.name }}</h1>
+            <p class="text-muted"><i class="fa-solid fa-location-dot"></i> {{ destination.city }}, {{ destination.country }}</p>
+            <p>{{ destination.description }}</p>
+            {% if destination.best_time_to_visit %}
+            <p><strong>Best time to visit:</strong> {{ destination.best_time_to_visit }}</p>
+            {% endif %}
+        </div>
+        <div class="col-md-5">
+            {% if destination.latitude and destination.longitude %}
+            <div id="map" style="height: 300px;" class="rounded shadow-sm mb-3"
+                 data-lat="{{ destination.latitude }}" data-lng="{{ destination.longitude }}"
+                 data-name="{{ destination.name }}"></div>
+            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const el = document.getElementById('map');
+                    const lat = parseFloat(el.dataset.lat), lng = parseFloat(el.dataset.lng);
+                    const map = L.map('map').setView([lat, lng], 10);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                    L.marker([lat, lng]).addTo(map).bindPopup(el.dataset.name);
+                });
+            </script>
+            {% endif %}
+            <div class="card p-3 shadow-sm">
+                <h6><i class="fa-solid fa-cloud-sun"></i> Weather</h6>
+                <p class="text-muted small mb-0">Live weather requires an OpenWeatherMap API key configured in <code>.env</code>.</p>
+            </div>
+        </div>
+    </div>
+
+    <h3 class="mt-5 mb-3">Packages for {{ destination.name }}</h3>
+    <div class="row g-4">
+        {% for package in packages %}
+        <div class="col-md-4">
+            <div class="card package-card h-100 shadow-sm">
+                {% if package.main_image %}
+                <img src="{{ package.main_image.url }}" class="card-img-top" alt="{{ package.name }}">
+                {% endif %}
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ package.name }}</h5>
+                    <p class="text-muted small">{{ package.duration_days }} days</p>
+                    <div class="mt-auto d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-primary">₹{{ package.effective_price }}</span>
+                        <a href="{% url 'package_detail' package.slug %}" class="btn btn-sm btn-primary">View</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-muted">No packages available for this destination yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

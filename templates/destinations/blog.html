@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Travel Blog{% endblock %}
+{% block content %}
+<div class="container my-5">
+    <h2 class="mb-4">Travel Tips & Guides</h2>
+    <div class="row g-4">
+        {% for post in posts %}
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">{{ post.title }}</h5>
+                    <p class="card-text text-muted">{{ post.excerpt }}</p>
+                    <a href="#" class="btn btn-sm btn-outline-primary">Read More</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

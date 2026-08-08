@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Book {{ package.name }}{% endblock %}
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <h2 class="mb-4">Book: {{ package.name }}</h2>
+            <div class="card shadow-sm p-4">
+                <div class="d-flex gap-3 mb-4">
+                    {% if package.main_image %}
+                    <img src="{{ package.main_image.url }}" style="width:120px;height:90px;object-fit:cover;" class="rounded">
+                    {% endif %}
+                    <div>
+                        <h6 class="mb-1">{{ package.destination.name }}</h6>
+                        <p class="text-muted small mb-1">{{ package.duration_days }} days</p>
+                        <p class="fw-bold text-primary mb-0">₹{{ package.effective_price }} / person</p>
+                    </div>
+                </div>
+
+                <form method="post" id="bookingForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Travel Date</label>
+                        <input type="date" name="travel_date" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Number of Travelers</label>
+                        <input type="number" min="1" max="{{ package.available_seats }}" name="number_of_travelers" id="numTravelers" class="form-control" value="1" required>
+                        <small class="text-muted">{{ package.available_seats }} seats available</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Special Requests (optional)</label>
+                        <textarea name="special_requests" rows="3" class="form-control" placeholder="Dietary requirements, accessibility needs, etc."></textarea>
+                    </div>
+                    <div class="alert alert-info d-flex justify-content-between">
+                        <span>Total Amount</span>
+                        <strong id="totalAmount">₹{{ package.effective_price }}</strong>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100">Proceed to Payment</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+    const pricePerPerson = {{ package.effective_price }};
+    const numInput = document.getElementById('numTravelers');
+    const totalEl = document.getElementById('totalAmount');
+    numInput.addEventListener('input', function () {
+        const n = parseInt(this.value) || 0;
+        totalEl.textContent = '₹' + (pricePerPerson * n).toFixed(2);
+    });
+</script>
+{% endblock %}

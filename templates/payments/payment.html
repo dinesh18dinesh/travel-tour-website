@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Payment{% endblock %}
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <h2 class="mb-4">Complete Your Payment</h2>
+            <div class="card shadow-sm p-4">
+                <h6 class="text-muted">Order Summary</h6>
+                <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                    <span>{{ booking.package.name }}</span>
+                    <span>{{ booking.number_of_travelers }} traveler(s)</span>
+                </div>
+                <div class="d-flex justify-content-between fw-bold fs-5 mb-4">
+                    <span>Total Payable</span>
+                    <span>₹{{ booking.total_amount }}</span>
+                </div>
+
+                {% if demo_mode %}
+                <div class="alert alert-warning small">
+                    <i class="fa-solid fa-flask"></i> <strong>Demo Mode:</strong> No Razorpay API keys are
+                    configured in <code>.env</code>, so this is a simulated checkout for
+                    demonstration/academic purposes. Click below to simulate a successful payment.
+                </div>
+                <a href="{% url 'payment_success' %}" class="btn btn-success btn-lg w-100">
+                    <i class="fa-solid fa-lock"></i> Simulate Payment &amp; Confirm Booking
+                </a>
+                <a href="{% url 'payment_failed' %}" class="btn btn-outline-danger w-100 mt-2">Cancel Payment</a>
+                {% else %}
+                <button id="rzp-button" class="btn btn-success btn-lg w-100">
+                    <i class="fa-solid fa-lock"></i> Pay ₹{{ booking.total_amount }} Securely
+                </button>
+                <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+                <script>
+                    var options = {
+                        "key": "{{ razorpay_key }}",
+                        "amount": "{{ amount_paise }}",
+                        "currency": "INR",
+                        "name": "Wanderly Travel & Tourism",
+                        "description": "Booking {{ booking.booking_id }}",
+                        "order_id": "{{ order_id }}",
+                        "handler": function (response) {
+                            window.location.href = "{% url 'payment_success' %}";
+                        },
+                        "prefill": {
+                            "name": "{{ request.user.get_full_name }}",
+                            "email": "{{ request.user.email }}"
+                        },
+                        "theme": { "color": "#0d6efd" }
+                    };
+                    document.getElementById('rzp-button').onclick = function () {
+                        var rzp = new Razorpay(options);
+                        rzp.on('payment.failed', function () {
+                            window.location.href = "{% url 'payment_failed' %}";
+                        });
+                        rzp.open();
+                    };
+                </script>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
